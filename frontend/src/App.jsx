@@ -1,36 +1,67 @@
 
-import { useEffect, useState } from "react";
-import { checkBackendHealth } from "./services/api";
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    Navigate
+} from "react-router-dom";
+
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import CitizenDashboard from "./pages/CitizenDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import OfficerDashboard from "./pages/OfficerDashboard";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+
+const Unauthorized = () => <h1>403 - Access Denied</h1>;
 
 function App() {
-    const [backendStatus, setBackendStatus] = useState("Checking...");
-    const [error, setError] = useState("");
-
-    useEffect(() => {
-        const connectBackend = async () => {
-            try {
-                const data = await checkBackendHealth();
-                setBackendStatus(data.message);
-            } catch (err) {
-                setError(err.message);
-                setBackendStatus("Backend connection failed");
-            }
-        };
-
-        connectBackend();
-    }, []);
-
     return (
-        <div style={{ padding: "40px", fontFamily: "Arial" }}>
-            <h1>CivicLoop</h1>
-            <h2>Frontend and Backend Integration</h2>
+        <BrowserRouter>
+            <Routes>
+                {/* Public Routes */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/unauthorized" element={<Unauthorized />} />
 
-            <p>
-                Backend Status: {backendStatus}
-            </p>
+                {/* Citizen Routes */}
+                <Route element={
+                    <ProtectedRoute allowedRoles={["citizen"]} />
+                }>
+                    <Route
+                        path="/citizen/dashboard"
+                        element={<CitizenDashboard />}
+                    />
+                </Route>
 
-            {error && <p style={{ color: "red" }}>{error}</p>}
-        </div>
+                {/* Admin Routes */}
+                <Route element={
+                    <ProtectedRoute allowedRoles={["admin"]} />
+                }>
+                    <Route
+                        path="/admin/dashboard"
+                        element={<AdminDashboard />}
+                    />
+                </Route>
+
+                {/* Officer Routes */}
+                <Route element={
+                    <ProtectedRoute allowedRoles={["officer"]} />
+                }>
+                    <Route
+                        path="/officer/dashboard"
+                        element={<OfficerDashboard />}
+                    />
+                </Route>
+
+                {/* Default Route */}
+                <Route path="/" element={<Navigate to="/login" replace />} />
+
+                {/* Unknown Route */}
+                <Route path="*" element={<h1>404 - Page Not Found</h1>} />
+            </Routes>
+        </BrowserRouter>
     );
 }
 
