@@ -80,25 +80,42 @@ const complaintSchema = new mongoose.Schema(
         ],
 
         // Complaint location
-        location: {
-            address: {
-                type: String,
-                required: true,
-                trim: true
-            },
+        
+location: {
+    address: {
+        type: String,
+        required: true,
+        trim: true
+    },
 
-            coordinates: {
-                type: {
-                    type: String,
-                    enum: ["Point"],
-                    default: "Point"
-                },
-                coordinates: {
-                    type: [Number],
-                    default: undefined
-                }
-            }
+    coordinates: {
+        type: {
+            type: String,
+            enum: ["Point"],
+            default: "Point"
         },
+
+        coordinates: {
+            type: [Number],
+            default: undefined,
+            validate: {
+                validator: function (value) {
+                    if (value === undefined) return true;
+
+                    return (
+                        value.length === 2 &&
+                        value[0] >= -180 &&
+                        value[0] <= 180 &&
+                        value[1] >= -90 &&
+                        value[1] <= 90
+                    );
+                },
+                message: "Invalid longitude or latitude."
+            }
+        }
+    }
+},
+
 
         // AI-generated suggestions
         aiAnalysis: {
@@ -108,14 +125,24 @@ const complaintSchema = new mongoose.Schema(
             },
 
             suggestedCategory: {
-                type: String,
-                default: null
-            },
+    type: String,
+    enum: [
+        "road",
+        "water",
+        "waste",
+        "streetlight",
+        "drainage",
+        "sanitation",
+        "other"
+    ],
+    default: null
+},
 
             suggestedPriority: {
-                type: String,
-                default: null
-            },
+    type: String,
+    enum: ["low", "medium", "high", "urgent"],
+    default: null
+},
 
             confidence: {
                 type: Number,
@@ -174,6 +201,9 @@ const complaintSchema = new mongoose.Schema(
 complaintSchema.index({
     "location.coordinates": "2dsphere"
 });
+
+complaintSchema.index({ citizen: 1, createdAt: -1 });
+complaintSchema.index({ status: 1, createdAt: -1 });
 
 const Complaint = mongoose.model(
     "Complaint",
